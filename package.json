@@ -1,6 +1,6 @@
 {
   "name": "artiforce-extension",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Artiforce browser extension: add supplier products to a local selection and import it into Artiforce.",
   "license": "AGPL-3.0-only",
