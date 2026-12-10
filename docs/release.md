@@ -100,9 +100,7 @@ encryption.
    `fr.artiforce.Artiforce`, primary language French, and fill the listing:
    description, 1280 × 800 screenshots, support and privacy policy URLs,
    privacy « Données non collectées », free price.
-3. Replace the app icons in `Artiforce/Assets.xcassets/AppIcon.appiconset`
-   with real 16 to 1024 px artwork: the converter upscaled the 128 px icon.
-4. First version: set the repository variable `SAFARI_SUBMIT_FOR_REVIEW` to
+3. First version: set the repository variable `SAFARI_SUBMIT_FOR_REVIEW` to
    `false`, run the release (the build is uploaded, not submitted), pick the
    build in App Store Connect and submit it by hand. Then delete the variable.
 
