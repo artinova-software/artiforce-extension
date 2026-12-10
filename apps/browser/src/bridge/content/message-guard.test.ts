@@ -40,6 +40,13 @@ describe("message guard", () => {
     });
   });
 
+  it("accepts the channel of the web app copied before the rename, and answers on it", () => {
+    expect(guard().check(event(request({ channel: "artinova-bridge" })))).toMatchObject({
+      kind: "accept",
+      request: { channel: "artinova-bridge", command: "getCart" },
+    });
+  });
+
   it("is inactive on an origin outside the allow-list", () => {
     const outside = createMessageGuard({ window, allowedOrigins: ["https://app.artiforce.fr"] });
     expect(outside.active).toBe(false);
