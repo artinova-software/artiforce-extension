@@ -123,12 +123,12 @@ export class ButtonLifecycle {
       return;
     }
     view.setState(ButtonState.ADDING);
-    const extraction = extractProduct(this.page());
-    if (!extraction.ok) {
-      view.setState(ButtonState.FAILED);
-      return;
-    }
     try {
+      const extraction = extractProduct(this.page());
+      if (!extraction.ok) {
+        view.setState(ButtonState.FAILED);
+        return;
+      }
       const result = await this.send(cartAdd, {
         product: extraction.product,
         adapterVersion: extraction.adapterVersion,
