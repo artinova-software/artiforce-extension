@@ -44,6 +44,11 @@ web app page ◀──postMessage(response | event, location.origin)── bridg
 
 Every message carries `channel: "artiforce-bridge"` and `protocol: 1`.
 
+Until the web app recopies `libs/bridge`, the extension also answers the channel
+from before the rename, `artinova-bridge`, on that same channel, and posts every
+event on both. On it, `hello` reports Safari as `chrome`, the only value of the
+two that older copy accepts (`message-guard.ts`, `LEGACY_BRIDGE_CHANNEL`).
+
 ```ts
 // web app → extension
 { channel, direction: "request", protocol: 1, id: string /* [A-Za-z0-9_-]{1,64} */, command, params }

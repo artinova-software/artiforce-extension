@@ -53,7 +53,7 @@ export function SelectionScreen() {
           </Button>
         </EmptyState>
       ) : (
-        <ul className="max-h-[400px] divide-y divide-line overflow-y-auto bg-white">
+        <ul className="max-h-[340px] divide-y divide-line overflow-y-auto bg-white">
           {items.map((item) => (
             <CartItemRow
               key={item.id}

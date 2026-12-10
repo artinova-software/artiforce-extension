@@ -22,8 +22,17 @@ export function isDsbProductPage(page: ProductPage): boolean {
   );
 }
 
+/**
+ * After the buy box's form. A sticky bar, off screen until the visitor scrolls,
+ * repeats the same call to action earlier in the page: take the one nearest
+ * the price.
+ */
 export function findDsbAnchor(page: ProductPage): Anchor | null {
-  const form = page.document.querySelector(CTA)?.closest("form") ?? null;
+  let box = page.document.querySelector(PRICE);
+  while (box !== null && box.querySelector(CTA) === null) {
+    box = box.parentElement;
+  }
+  const form = (box ?? page.document).querySelector(CTA)?.closest("form") ?? null;
   return form === null ? null : { element: form, position: "afterend" };
 }
 

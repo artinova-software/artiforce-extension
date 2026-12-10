@@ -32,11 +32,14 @@ export function canonicalProductUrl(raw: unknown, base?: string): string | null 
   }
   const url = new URL(href);
   url.hash = "";
-  for (const key of [...url.searchParams.keys()]) {
+  // forEach, not keys(): Firefox content scripts cannot iterate URLSearchParams.
+  const tracking: string[] = [];
+  url.searchParams.forEach((_value, key) => {
     if (TRACKING_PARAMS.test(key)) {
-      url.searchParams.delete(key);
+      tracking.push(key);
     }
-  }
+  });
+  tracking.forEach((key) => url.searchParams.delete(key));
   return url.href;
 }
 

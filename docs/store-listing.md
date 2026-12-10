@@ -34,9 +34,10 @@ facing texts are French; reviewer notes are English.
 >
 > L'extension nécessite un compte Artiforce pour importer la sélection.
 
-**Captures d'écran** (1280 × 800) : le bouton sur une fiche produit, la
-sélection dans la fenêtre de l'extension, « Importer la sélection » dans un
-devis Artiforce, la liste des fournisseurs supportés.
+**Captures d'écran** (1280 × 800, dans [store-assets](store-assets)) :
+`1-bouton.png`, `2-selection.png`, `3-fournisseurs.png`. La petite vignette du
+Chrome Web Store est `promo-440x280.png`. La capture de « Importer la
+sélection » dans un devis se fait à la main, avec un compte Artiforce.
 
 ## Single purpose
 
@@ -64,8 +65,23 @@ The content security policy is `script-src 'self'; object-src 'self'`.
   into Artiforce from the Artiforce web app, which reads it in the same browser.
 - No analytics, no tracking, no sale or transfer of data, no remote code.
 - Firefox: `data_collection_permissions.required = ["none"]`.
-- Privacy policy URL: https://artiforce.fr/confidentialite (to confirm before
-  submission).
+- Privacy policy URL: https://www.artiforce.fr/confidentialite. The page is
+  online but does not mention the extension yet: add the section below before
+  the first submission.
+
+**Section à ajouter à la politique de confidentialité**
+
+> **Extension de navigateur Artiforce**
+>
+> Lorsque vous cliquez sur « Ajouter à Artiforce » sur le site d'un fournisseur,
+> l'extension lit les informations du produit affiché (désignation, référence,
+> prix, photo, adresse de la page) et les enregistre dans votre navigateur. Elles
+> y restent 7 jours au maximum, ou jusqu'à leur suppression ou leur import.
+>
+> L'extension n'envoie aucune donnée à Artiforce ni à un tiers, ne suit pas
+> votre navigation et n'utilise aucun outil de mesure. Elle télécharge la photo
+> auprès du fournisseur, sans cookie. Les produits rejoignent votre compte
+> uniquement lorsque vous les importez depuis l'application Artiforce.
 
 ## Notes to the reviewer
 
