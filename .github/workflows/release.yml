@@ -1,8 +1,10 @@
 name: Release
 
-# Manual, from main: bump the version (root package.json is the only source),
-# commit and tag it, build the four store packages (Chrome, Edge, Firefox,
-# Safari) and the AMO source archive, and publish a GitHub release with them.
+# Manual, from main: tag the version already merged there (root package.json is
+# the only source; a pull request bumps it), build the four store packages
+# (Chrome, Edge, Firefox, Safari) and the AMO source archive, and publish a
+# GitHub release with them. Nothing is pushed to main, which only takes pull
+# requests: the release is exactly a reviewed commit.
 # Then publish.yml sends the packages to the stores listed in the PUBLISH_STORES
 # variable (default chrome,firefox,safari) once a reviewer approves the
 # `production` environment (docs/release.md).
@@ -10,11 +12,6 @@ name: Release
 on:
   workflow_dispatch:
     inputs:
-      bump:
-        description: "patch, minor or major"
-        type: choice
-        options: [patch, minor, major]
-        default: patch
       release_notes:
         description: "What's new, in French (AMO and the App Store)"
         type: string
@@ -41,37 +38,44 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Read the version
+        id: version
+        run: |
+          set -euo pipefail
+          version="$(node -p 'require("./package.json").version')"
+          if git rev-parse -q --verify "refs/tags/v$version" > /dev/null; then
+            echo "::error::v$version is already released. Bump package.json in a pull request first (docs/release.md)."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - name: Set up the workspace
         uses: ./.github/actions/setup-workspace
 
       - name: Check
         run: pnpm run check
 
-      - name: Bump the version
-        id: version
-        env:
-          BUMP: ${{ inputs.bump }}
-        run: |
-          npm version "$BUMP" --no-git-tag-version
-          version="$(node -p 'require("./package.json").version')"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Install Chromium
+        run: pnpm --filter @artiforce-software/browser-extension exec playwright install --with-deps chromium
 
-      - name: Commit and tag
+      - name: Playwright
+        run: pnpm run test:e2e
+
+      - name: Tag
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "chore(release): v$VERSION"
           git tag -a "v$VERSION" -m "v$VERSION"
 
       - name: Build the store packages and the source archive
         run: pnpm run dist
 
-      - name: Push
+      - name: Push the tag
         env:
           VERSION: ${{ steps.version.outputs.version }}
-        run: git push --atomic origin HEAD:main "v$VERSION"
+        run: git push origin "refs/tags/v$VERSION"
 
       - name: Publish the GitHub release
         env:

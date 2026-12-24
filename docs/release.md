@@ -10,15 +10,19 @@ a new version.
 
 ## Cut a release
 
-1. Make sure `main` is green (CI `verify` and `e2e`).
-2. Run the **Release** workflow (`.github/workflows/release.yml`) from `main`,
-   choosing `patch`, `minor` or `major` and the French « Nouveautés » text
-   (AMO release notes and the App Store « What's New »). It:
-   - runs `pnpm check`;
-   - bumps the version, commits `chore(release): vX.Y.Z` and tags `vX.Y.Z`;
+1. Bump the version in a pull request (`chore(release): vX.Y.Z`): on a branch
+   from `main`, run `npm version patch --no-git-tag-version` (or `minor`,
+   `major`) and commit `package.json`. Merge it once CI is green. `main` only
+   takes pull requests, and no workflow can push to it.
+2. Run the **Release** workflow (`.github/workflows/release.yml`) from `main`
+   with the French « Nouveautés » text (AMO release notes and the App Store
+   « What's New »). It:
+   - refuses a version that already has its tag;
+   - runs `pnpm check` and the Playwright suite;
+   - tags the commit of `main` `vX.Y.Z`;
    - runs `pnpm dist`: production builds for Chrome, Edge, Firefox and Safari,
      `web-ext lint` on the Firefox build, the four zips and the source archive;
-   - pushes the commit and the tag, and publishes a GitHub release with the
+   - pushes the tag and publishes a GitHub release with the
      zips and generated notes;
    - calls **Publish to the stores** (`publish.yml`) for the stores listed in
      the `PUBLISH_STORES` repository variable (default `chrome,firefox,safari`;
@@ -64,7 +68,13 @@ does every update.
 
 - Environment `production` (Settings → Environments) with a required reviewer,
   restricted to the `main` branch and `v*` tags. Its secrets and variables are
-  the store credentials below.
+  the store credentials below. Keep the credentials in this environment, never
+  at the repository level.
+- Rulesets (Settings → Rules): `main` takes pull requests only, with the
+  `Verify` and `End-to-end (Chromium)` checks green; a `v*` tag can neither
+  move nor be deleted.
+- Immutable releases (Settings → General → Releases): the packages sent to the
+  stores cannot be replaced after the release.
 - Repository variable `PUBLISH_STORES`: `chrome,firefox,safari` (add `edge`
   when ready).
 
