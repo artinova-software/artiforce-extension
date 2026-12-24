@@ -224,7 +224,8 @@ jobs:
       - name: Check out the tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.tag }}
+          # Qualified: a branch named like the tag must never win.
+          ref: refs/tags/${{ inputs.tag }}
 
       - name: Unpack the Safari package where the Xcode project expects it
         env:
