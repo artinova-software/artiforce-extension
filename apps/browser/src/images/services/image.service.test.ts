@@ -103,6 +103,64 @@ describe("ImageService", () => {
     expect(item?.image).toEqual({ status: "failed", reason: "NETWORK" });
   });
 
+  it("stops reading a body that passes the maximum, whatever it declares", async () => {
+    let read = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        read += 1;
+        controller.enqueue(new Uint8Array(1024 * 1024));
+      },
+    });
+    fetchMock.mockResolvedValue(respond(body));
+    const item = await addAndProcess("https://media.adeo.com/media/4/media.jpg");
+    expect(item?.image).toEqual({ status: "failed", reason: "TOO_LARGE" });
+    expect(read).toBeLessThan(20);
+  });
+
+  it("refuses a few bytes that declare hundreds of megapixels", async () => {
+    const png = new Uint8Array(33);
+    png.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    png.set([0, 0, 0x3e, 0x80, 0, 0, 0x3e, 0x80], 16);
+    fetchMock.mockResolvedValue(respond(png, { type: "image/png" }));
+    const item = await addAndProcess("https://media.adeo.com/media/5/media.png");
+    expect(item?.image).toEqual({ status: "failed", reason: "TOO_LARGE" });
+  });
+
+  it("refuses a redirect that leaves the declared hosts", async () => {
+    const response = respond(JPEG);
+    Object.defineProperty(response, "url", { value: "https://evil.example/a.jpg" });
+    fetchMock.mockResolvedValue(response);
+    const item = await addAndProcess("https://media.adeo.com/media/6/media.jpg");
+    expect(item?.image).toEqual({ status: "failed", reason: "HOST_NOT_ALLOWED" });
+  });
+
+  it("gives up on an image that stopped the service worker three times", async () => {
+    const item = await addAndProcess(null);
+    if (item === undefined || supplier === undefined) {
+      throw new Error("missing item");
+    }
+    await cart.add(product({ imageUrl: "https://media.adeo.com/media/7/media.jpg" }), supplier, 1);
+    await cart.setImage(item.id, { status: "pending", attempts: 3 });
+    await images.resumePending();
+    await images.idle();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect((await cart.get()).items[0]?.image).toEqual({ status: "failed", reason: "DECODE" });
+  });
+
+  it("downloads the new image of a product captured again meanwhile", async () => {
+    if (supplier === undefined) {
+      throw new Error("missing supplier");
+    }
+    const next = "https://media.adeo.com/media/9/media.jpg";
+    fetchMock.mockImplementationOnce(async () => {
+      images.enqueue((await cart.add(product({ imageUrl: next }), supplier, 1)).item);
+      return respond(JPEG);
+    });
+    const item = await addAndProcess("https://media.adeo.com/media/8/media.jpg");
+    expect(fetchMock).toHaveBeenLastCalledWith(next, expect.anything());
+    expect(item?.image).toMatchObject({ status: "ready" });
+  });
+
   it("skips items without an image and removes orphans", async () => {
     const item = await addAndProcess(null);
     expect(item?.image).toEqual({ status: "none" });

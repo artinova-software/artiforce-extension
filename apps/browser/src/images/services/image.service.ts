@@ -105,20 +105,26 @@ export class ImageService {
     if (item === undefined || item.image.status !== "pending" || item.sourceImageUrl === null) {
       return;
     }
+    if (item.image.attempts >= MAX_IMAGE_ATTEMPTS) {
+      // The service worker was stopped during each attempt: this image is why.
+      await this.deps.cart.setImage(id, { status: "failed", reason: ImageFailure.DECODE });
+      return;
+    }
     const attempts = item.image.attempts + 1;
     await this.deps.cart.setImage(id, { status: "pending", attempts });
     try {
-      const url = this.checkUrl(item);
-      const blob = await fetchImage(url, this.deps.fetch);
+      const { url, supplier } = this.checkUrl(item);
+      const blob = await fetchImage(url, {
+        fetch: this.deps.fetch,
+        isAllowedHost: (host) => isAllowedImageHost(supplier, host),
+      });
       let encoded;
       try {
         encoded = await this.deps.codec.encode(blob);
       } catch {
         throw new ImageError(ImageFailure.DECODE);
       }
-      // The item may have changed (new image URL) or gone while downloading.
-      const current = (await this.deps.cart.get()).items.find((entry) => entry.id === id);
-      if (current === undefined || current.sourceImageUrl !== item.sourceImageUrl) {
+      if (await this.changedSince(item)) {
         return;
       }
       await this.deps.stateProvider.get(imageKey(id)).update(() => encoded.full);
@@ -131,6 +137,9 @@ export class ImageService {
       });
     } catch (error) {
       const reason = error instanceof ImageError ? error.reason : ImageFailure.NETWORK;
+      if (await this.changedSince(item)) {
+        return;
+      }
       const retryable = reason === ImageFailure.TIMEOUT || reason === ImageFailure.NETWORK;
       this.deps.log.warn(`Image ${id} failed (${reason}, attempt ${attempts})`);
       if (retryable && attempts < MAX_IMAGE_ATTEMPTS) {
@@ -141,8 +150,26 @@ export class ImageService {
     }
   }
 
+  /**
+   * Gone, or captured again with another image, during the download. The new
+   * image is queued: the capture could not do it while this one was in flight.
+   */
+  private async changedSince(item: CartItem): Promise<boolean> {
+    const current = (await this.deps.cart.get()).items.find((entry) => entry.id === item.id);
+    if (current === undefined) {
+      return true;
+    }
+    if (current.sourceImageUrl === item.sourceImageUrl) {
+      return false;
+    }
+    if (current.image.status === "pending" && !this.queue.includes(item.id)) {
+      this.queue.push(item.id);
+    }
+    return true;
+  }
+
   /** https only, on a host the supplier declares (site or imageHosts). */
-  private checkUrl(item: CartItem): string {
+  private checkUrl(item: CartItem): { url: string; supplier: SupplierRecord } {
     let url: URL;
     try {
       url = new URL(item.sourceImageUrl ?? "");
@@ -156,6 +183,6 @@ export class ImageService {
     if (supplier === undefined || !isAllowedImageHost(supplier, url.hostname)) {
       throw new ImageError(ImageFailure.HOST_NOT_ALLOWED);
     }
-    return url.href;
+    return { url: url.href, supplier };
   }
 }
