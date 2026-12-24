@@ -147,6 +147,34 @@ describe("CartService", () => {
     expect((await service.clear(revision)).items).toEqual([]);
   });
 
+  it("tries a failed photo again on a new capture", async () => {
+    const { item } = await service.add(product(), supplier, 1);
+    await service.setImage(item.id, { status: "failed", reason: "NETWORK" });
+    const again = await service.add(product(), supplier, 1);
+    expect(again.item.image).toEqual({ status: "pending", attempts: 0 });
+  });
+
+  it("keeps two sellers' products that share a reference on a marketplace", () => {
+    const chair = product({ supplierCode: "13209", gtin: "3662897112654" });
+    const tap = product({ supplierCode: "13209", productUrl: "https://www.manomano.fr/p/tap-2" });
+    expect(dedupeKeyFor("manomano", chair)).toBe("manomano|gtin|3662897112654");
+    expect(dedupeKeyFor("manomano", tap)).toBe("manomano|url|https://www.manomano.fr/p/tap-2");
+  });
+
+  it("keeps the readable products when a stored one is not", async () => {
+    await service.add(product({ supplierCode: "A" }), supplier, 1);
+    await service.add(product({ supplierCode: "B" }), supplier, 1);
+    const key = CART_KEY.storageKey;
+    const stored = (await chrome.storage.local.get(key))[key] as {
+      items: Record<string, unknown>[];
+    };
+    stored.items[0] = { ...stored.items[0], unit: "kwh" };
+    await chrome.storage.local.set({ [key]: stored });
+    expect((await service.get()).items.map((item) => item.supplierCode)).toEqual(["A"]);
+    await service.add(product({ supplierCode: "C" }), supplier, 1);
+    expect((await service.get()).items.map((item) => item.supplierCode)).toEqual(["C", "A"]);
+  });
+
   it("re-downloads the image when the image URL changes", async () => {
     const first = await service.add(product(), supplier, 1);
     await service.setImage(first.item.id, { status: "failed", reason: "HTTP_404" });

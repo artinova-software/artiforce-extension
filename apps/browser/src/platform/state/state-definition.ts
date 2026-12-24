@@ -18,6 +18,8 @@ export type KeyDefinitionOptions<T> = {
   /** Every read goes through it; an invalid value falls back to `defaultValue`. */
   schema: z.ZodType<T>;
   defaultValue: T;
+  /** Rebuilds a readable value from one that fails `schema`, before giving up on it. */
+  recover?: (raw: unknown) => unknown;
 };
 
 export class KeyDefinition<T> {
