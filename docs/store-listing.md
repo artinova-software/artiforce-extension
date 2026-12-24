@@ -24,8 +24,8 @@ facing texts are French; reviewer notes are English.
 > 2. Le produit rejoint votre sélection : désignation, référence, photo, prix
 >    relevé et date du relevé. L'icône de l'extension affiche le nombre de
 >    produits.
-> 3. Ouvrez votre sélection dans Artiforce (page Stock) : ajoutez les produits
->    à un devis ou à la Bibliothèque, triez-les ou supprimez-les. Vous
+> 3. Dans Artiforce, ouvrez la page Stock pour ajouter les produits à votre
+>    Bibliothèque, ou cliquez sur « Importer la sélection » dans un devis. Vous
 >    vérifiez les prix HT ou TTC et vos marges avant l'import.
 >
 > Vos produits restent dans votre navigateur jusqu'à leur import dans

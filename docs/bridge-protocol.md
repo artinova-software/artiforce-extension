@@ -17,7 +17,8 @@ that folder into its code (no npm package) with a header naming the commit:
 « Ouvrir ma sélection dans Artiforce » in the popup opens
 `<app>/stock?selection=extension` (`selectionPath` in
 `apps/browser/config/base.json`). The web app shows the selection there: add
-items to a quote or to the Library, sort them, delete them. Deleting from the
+items to the Library or delete them. A quote imports it from its own line editor
+(« Importer la sélection »). Deleting from the
 web app goes through `removeItems`; deleting from the popup reaches the web
 app as `cart.changed`. Both sides stay in sync without polling.
 
