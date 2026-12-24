@@ -386,7 +386,7 @@ exports[`buildManifest > matches the chrome production snapshot 1`] = `
     "alarms",
   ],
   "short_name": "__MSG_extShortName__",
-  "version": "1.0.0",
+  "version": "0.0.0",
 }
 `;
 
@@ -788,7 +788,7 @@ exports[`buildManifest > matches the firefox production snapshot 1`] = `
     "alarms",
   ],
   "short_name": "__MSG_extShortName__",
-  "version": "1.0.0",
+  "version": "0.0.0",
 }
 `;
 
@@ -1182,6 +1182,6 @@ exports[`buildManifest > matches the safari production snapshot 1`] = `
     "alarms",
   ],
   "short_name": "__MSG_extShortName__",
-  "version": "1.0.0",
+  "version": "0.0.0",
 }
 `;

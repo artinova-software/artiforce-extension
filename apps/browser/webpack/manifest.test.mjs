@@ -24,19 +24,20 @@ const messages = JSON.parse(
   readFileSync(join(APP_DIR, "src", "_locales", "fr", "messages.json"), "utf8"),
 );
 
-function manifestFor(browser, target) {
+function manifestFor(browser, target, version = rootVersion()) {
   return buildManifest(template, {
     browser,
     target,
-    version: rootVersion(),
+    version,
     appConfig: loadAppConfig(target),
     devKey: "DEV-KEY",
   });
 }
 
 describe("buildManifest", () => {
+  // A fixed version: the release bump must not turn `main` red.
   it.each(["chrome", "firefox", "safari"])("matches the %s production snapshot", (browser) => {
-    expect(manifestFor(browser, "production")).toMatchSnapshot();
+    expect(manifestFor(browser, "production", "0.0.0")).toMatchSnapshot();
   });
 
   it("gives Edge the Chrome manifest", () => {
