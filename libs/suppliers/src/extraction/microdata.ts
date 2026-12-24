@@ -29,14 +29,22 @@ function findProp(scope: Element, name: string): Element | null {
   return null;
 }
 
-export function extractFromMicrodata(document: Document, pageUrl: string): StructuredResult | null {
+export type MicrodataResult = StructuredResult & {
+  /** Text around the displayed price, for « HT » / « TTC » and unit labels. */
+  priceText: string | null;
+  /** The visible title belongs to this item: its price is the displayed one. */
+  isMainProduct: boolean;
+};
+
+export function extractFromMicrodata(document: Document, pageUrl: string): MicrodataResult | null {
   const scope = document.querySelector('[itemscope][itemtype*="schema.org/Product" i]');
   if (scope === null) {
     return null;
   }
   const offers = findProp(scope, "offers");
   const offerScope = offers?.hasAttribute("itemscope") ? offers : scope;
-  const priceElement = findProp(offerScope, "price") ?? scope.querySelector('[itemprop="price"]');
+  const ownPrice = findProp(offerScope, "price");
+  const priceElement = ownPrice ?? scope.querySelector('[itemprop="price"]');
   const rawPrice = propValue(priceElement);
   const brandElement = findProp(scope, "brand");
   const brand = brandElement?.hasAttribute("itemscope")
@@ -61,6 +69,8 @@ export function extractFromMicrodata(document: Document, pageUrl: string): Struc
       parseDecimal(rawPrice) ??
       (rawPrice === null ? null : (parsePriceText(rawPrice)?.cents ?? null)),
     currency: cleanText(propValue(findProp(offerScope, "priceCurrency"))),
+    priceText: cleanText(priceElement?.parentElement?.textContent ?? null, 300),
+    isMainProduct: ownPrice !== null && scope.querySelector("h1") !== null,
     structuredBasis: vat === "true" ? PriceBasis.TTC : vat === "false" ? PriceBasis.HT : null,
   };
 }
