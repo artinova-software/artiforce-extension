@@ -46,18 +46,23 @@ function afterColon(text: string | null): string | null {
 function packOf(unitText: string): {
   unit: PartialProduct["unit"];
   packagingQuantity: number | null;
+  priceQuantity: number;
 } {
   const folded = normalizeSpaces(unitText.toLowerCase());
   if (/\bcent\b/.test(folded)) {
-    return { unit: "u", packagingQuantity: 100 };
+    return { unit: "u", packagingQuantity: 100, priceQuantity: 100 };
   }
   if (/\bmille\b/.test(folded)) {
-    return { unit: "u", packagingQuantity: 1000 };
+    return { unit: "u", packagingQuantity: 1000, priceQuantity: 1000 };
   }
   if (/pi[eè]ce|unit/.test(folded)) {
-    return { unit: "u", packagingQuantity: null };
+    return { unit: "u", packagingQuantity: null, priceQuantity: 1 };
   }
-  return { unit: detectUnit(folded.replace(/^\s*\//, "/ ")), packagingQuantity: null };
+  return {
+    unit: detectUnit(folded.replace(/^\s*\//, "/ ")),
+    packagingQuantity: null,
+    priceQuantity: 1,
+  };
 }
 
 export function refineDsb(page: ProductPage): PartialProduct {

@@ -10,6 +10,7 @@
     "unit": null,
     "packagingQuantity": 2,
     "priceCents": 9999,
+    "priceQuantity": 1,
     "currency": "EUR",
     "priceBasis": "TTC",
     "priceBasisSource": "adapter",

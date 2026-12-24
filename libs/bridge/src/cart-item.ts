@@ -22,6 +22,11 @@ export const bridgeCartItemSchema = z.object({
   price: z.object({
     /** The price as displayed on the supplier page, null when none was found. */
     cents: z.number().int().nonnegative().nullable(),
+    /**
+     * How many units `cents` buys: 100 for « 135,00 € / Cent ». The
+     * eco-contribution covers the same quantity. Absent before extension 1.1.0.
+     */
+    quantity: z.number().int().positive().optional(),
     currency: z.literal("EUR"),
     basis: z.enum(["HT", "TTC", "UNKNOWN"]),
     basisSource: z.enum(["adapter", "page-text", "structured-data", "registry-default", "none"]),

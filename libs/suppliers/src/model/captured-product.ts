@@ -7,6 +7,9 @@ export const UNITS = ["u", "m", "ml", "m²", "m³", "kg", "l"] as const;
 export const unitSchema = z.enum(UNITS);
 export type Unit = z.infer<typeof unitSchema>;
 
+/** Absent from what was stored before the field existed: a price for one unit. */
+export const priceQuantitySchema = z.number().int().positive().max(100_000).default(1);
+
 const httpsUrl = z.url({ protocol: /^https$/ }).max(2048);
 
 /**
@@ -27,6 +30,8 @@ export const capturedProductSchema = z.object({
   unit: unitSchema.nullable(),
   packagingQuantity: z.number().int().positive().max(100_000).nullable(),
   priceCents: z.number().int().nonnegative().max(100_000_000).nullable(),
+  /** How many units `priceCents` buys: 100 for « 135,00 € / Cent », otherwise 1. */
+  priceQuantity: priceQuantitySchema,
   currency: z.literal("EUR"),
   priceBasis: priceBasisSchema,
   priceBasisSource: priceBasisSourceSchema,

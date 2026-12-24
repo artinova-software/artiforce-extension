@@ -130,6 +130,7 @@ export function extractProduct(page: ProductPage): ExtractionResult {
     packagingQuantity:
       merged.packagingQuantity ?? detectPackagingQuantity(merged.designation ?? "") ?? null,
     priceCents,
+    priceQuantity: priceCents === null ? 1 : (merged.priceQuantity ?? 1),
     currency: "EUR" as const,
     priceBasis: basis.basis,
     priceBasisSource: basis.source,

@@ -10,6 +10,7 @@
     "unit": null,
     "packagingQuantity": null,
     "priceCents": null,
+    "priceQuantity": 1,
     "currency": "EUR",
     "priceBasis": "UNKNOWN",
     "priceBasisSource": "none",
