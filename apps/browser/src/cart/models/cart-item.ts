@@ -63,4 +63,23 @@ export const cartStateSchema = z.object({
 });
 export type CartState = z.infer<typeof cartStateSchema>;
 
+/**
+ * One unreadable product must not empty the selection (and delete every photo):
+ * keeps the readable ones of a stored cart.
+ */
+export function recoverCart(raw: unknown): unknown {
+  const envelope = z
+    .looseObject({ revision: z.number().int().nonnegative().catch(0), items: z.array(z.unknown()) })
+    .safeParse(raw);
+  if (!envelope.success) {
+    return undefined;
+  }
+  const items = envelope.data.items.filter((item) => cartItemSchema.safeParse(item).success);
+  return {
+    schemaVersion: 1,
+    revision: envelope.data.revision,
+    items: items.slice(0, CART_MAX_ITEMS),
+  };
+}
+
 export const EMPTY_CART: CartState = { schemaVersion: 1, revision: 0, items: [] };

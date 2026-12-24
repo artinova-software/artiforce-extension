@@ -22,11 +22,19 @@ export type CartServiceDependencies = {
 
 export type AddResult = { status: "added" | "updated"; item: CartItem; count: number };
 
+/** Marketplaces whose references are each seller's own: two sellers may share one. */
+const MARKETPLACES: ReadonlySet<string> = new Set(["manomano"]);
+
 /**
  * Same product, same line: the supplier and its reference, or the canonical URL
- * when the page shows no reference.
+ * when the page shows no reference. On a marketplace, the GTIN or the URL.
  */
 export function dedupeKeyFor(supplierId: string, product: CapturedProduct): string {
+  if (MARKETPLACES.has(supplierId)) {
+    return product.gtin === null
+      ? `${supplierId}|url|${product.productUrl}`
+      : `${supplierId}|gtin|${product.gtin}`;
+  }
   const reference = product.supplierCode ?? product.manufacturerCode ?? product.gtin;
   return reference === null
     ? `${supplierId}|url|${product.productUrl}`
@@ -86,7 +94,9 @@ export class CartService {
         expiresAt: new Date(now + CART_TTL_MS).toISOString(),
       };
       if (existing !== undefined) {
-        const imageChanged = existing.sourceImageUrl !== product.imageUrl;
+        // A failed photo gets another chance: the network or the permission may be back.
+        const imageChanged =
+          existing.sourceImageUrl !== product.imageUrl || existing.image.status === "failed";
         const item: CartItem = {
           ...existing,
           ...observed,

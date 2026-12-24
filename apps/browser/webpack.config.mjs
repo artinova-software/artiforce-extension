@@ -118,7 +118,7 @@ export default (env = {}) => {
       new CopyWebpackPlugin({
         patterns: [
           { from: "src/_locales", to: "_locales" },
-          { from: "src/images", to: "images" },
+          { from: "*.png", context: "src/images", to: "images" },
           {
             from: "src/manifest.json",
             to: "manifest.json",

@@ -29,7 +29,7 @@ export class GlobalStateProvider {
       definition.state.location === "disk" ? "local" : "session",
     );
     const key = definition.storageKey;
-    const { schema, defaultValue } = definition.options;
+    const { schema, defaultValue, recover } = definition.options;
     const { log, canWrite } = this.options;
 
     const parse = (raw: unknown): T => {
@@ -38,6 +38,11 @@ export class GlobalStateProvider {
       }
       const result = schema.safeParse(raw);
       if (!result.success) {
+        const recovered = recover === undefined ? undefined : schema.safeParse(recover(raw));
+        if (recovered?.success === true) {
+          log.warn(`Part of the stored value for ${key} is unreadable`, result.error.issues[0]);
+          return recovered.data;
+        }
         log.warn(`Invalid stored value for ${key}, using the default`, result.error.issues[0]);
         return defaultValue;
       }

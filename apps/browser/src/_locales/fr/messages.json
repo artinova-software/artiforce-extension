@@ -149,7 +149,7 @@
     "message": "Ouvrir ma sélection dans Artiforce"
   },
   "popupImportHint": {
-    "message": "Votre sélection s'ouvre dans Stock, sur Artiforce : ajoutez-la à un devis ou à la Bibliothèque, triez-la ou supprimez des produits."
+    "message": "Dans Stock, ajoutez votre sélection à la Bibliothèque. Dans un devis, cliquez sur « Importer la sélection »."
   },
   "popupClear": {
     "message": "Vider la sélection"
