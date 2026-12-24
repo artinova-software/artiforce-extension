@@ -1,6 +1,6 @@
 import { PriceBasisSource } from "../model/price-basis";
 import { normalizeGtin } from "../parsing/gtin";
-import { detectBasisInText, parsePriceText } from "../parsing/price";
+import { detectBasisInText, detectUnitAfterPrice, parsePriceText } from "../parsing/price";
 import { cleanText } from "../parsing/text";
 import { toHttpsUrl } from "../parsing/url";
 import { type SupplierAdapter, textOf } from "./adapter";
@@ -12,7 +12,7 @@ import { type SupplierAdapter, textOf } from "./adapter";
  */
 export const rexelAdapter: SupplierAdapter = {
   supplierId: "rexel",
-  version: 1,
+  version: 2,
 
   isProductPage(page) {
     return (
@@ -55,12 +55,19 @@ export const rexelAdapter: SupplierAdapter = {
       gtin: normalizeGtin(references.get("ean13")),
       ...(brand === null ? {} : { brand }),
       ...(imageUrl === null ? {} : { imageUrl }),
-      ...(price === null ? {} : { priceCents: price.cents, priceIsLowerBound: price.lowerBound }),
+      ...(price === null || priceText === null
+        ? {}
+        : {
+            priceCents: price.cents,
+            priceIsLowerBound: price.lowerBound,
+            unit: detectUnitAfterPrice(priceText, price.cents),
+          }),
     };
   },
 
   detectPriceBasis(page) {
-    const basis = detectBasisInText(textOf(page.document, "mf-pdp-product-price-display") ?? "");
+    const text = textOf(page.document, "mf-pdp-product-price-display") ?? "";
+    const basis = detectBasisInText(text, parsePriceText(text)?.cents);
     return basis === null ? null : { basis, source: PriceBasisSource.ADAPTER };
   },
 };

@@ -92,13 +92,17 @@ export function refineDsb(page: ProductPage): PartialProduct {
     ),
     ...(brandName === null ? {} : { brand: brandName }),
     ...(gtin === null ? {} : { gtin }),
-    ...(price === null ? {} : { priceCents: price.cents, priceIsLowerBound: price.lowerBound }),
+    // Without the displayed price, the structured one would lose its « / Cent »
+    // and its basis (it is the public TTC price): better no price at all.
+    priceCents: price?.cents ?? null,
+    priceIsLowerBound: price?.lowerBound ?? false,
     ...(unitText === "" ? {} : pack),
     ecoContributionCents: eco?.cents ?? null,
   };
 }
 
 export function detectDsbBasis(page: ProductPage): PriceBasisDetection | null {
-  const basis = detectBasisInText(textOf(page.document, PRICE) ?? "");
+  const text = textOf(page.document, PRICE) ?? "";
+  const basis = detectBasisInText(text, parsePriceText(text)?.cents);
   return basis === null ? null : { basis, source: PriceBasisSource.ADAPTER };
 }

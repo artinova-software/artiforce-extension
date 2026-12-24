@@ -11,7 +11,7 @@ import { type SupplierAdapter, textOf } from "./adapter";
  */
 export const legallaisAdapter: SupplierAdapter = {
   supplierId: "legallais",
-  version: 1,
+  version: 2,
 
   isProductPage(page) {
     return (
@@ -41,12 +41,16 @@ export const legallaisAdapter: SupplierAdapter = {
       ...(reference === null ? {} : { supplierCode: reference }),
       productUrl: canonicalProductUrl(page.url.href) ?? undefined,
       packagingQuantity: detectPackagingQuantity(packaging),
-      ...(price === null ? {} : { priceCents: price.cents }),
+      // The structured price is the family's, never this article's: without a
+      // displayed price (« Tarifs réservés aux professionnels ») there is none.
+      priceCents: price?.cents ?? null,
+      priceIsLowerBound: price?.lowerBound ?? false,
     };
   },
 
   detectPriceBasis(page) {
-    const basis = detectBasisInText(textOf(page.document, ".c-buy-box [class*='price']") ?? "");
+    const text = textOf(page.document, ".c-buy-box [class*='price']") ?? "";
+    const basis = detectBasisInText(text, parsePriceText(text)?.cents);
     return basis === null ? null : { basis, source: PriceBasisSource.ADAPTER };
   },
 };

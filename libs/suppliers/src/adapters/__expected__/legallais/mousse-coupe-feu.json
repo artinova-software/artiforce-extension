@@ -9,12 +9,12 @@
     "brand": "CRC",
     "unit": null,
     "packagingQuantity": null,
-    "priceCents": 8530,
+    "priceCents": null,
     "currency": "EUR",
-    "priceBasis": "HT",
-    "priceBasisSource": "registry-default",
+    "priceBasis": "UNKNOWN",
+    "priceBasisSource": "none",
     "ecoContributionCents": null,
     "imageUrl": "https://cdn.legallais.com/pm_11812_152_152002-n2lv1notog-250.jpg"
   },
-  "adapterVersion": 1
+  "adapterVersion": 2
 }
