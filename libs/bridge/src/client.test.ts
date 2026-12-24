@@ -61,6 +61,16 @@ describe("BridgeClient", () => {
     client.dispose();
   });
 
+  it("tells an updated extension from a missing one", async () => {
+    cleanup = fakeExtension(() => ({
+      ok: false,
+      error: { code: "EXTENSION_RELOADED", message: "x" },
+    }));
+    const client = new BridgeClient(window, { timeoutMs: 500 });
+    await expect(client.detect()).rejects.toMatchObject({ code: "EXTENSION_RELOADED" });
+    client.dispose();
+  });
+
   it("rejects a result that breaks the schema", async () => {
     cleanup = fakeExtension(() => ({ ok: true, result: { revision: -1, items: "nope" } }));
     const client = new BridgeClient(window, { timeoutMs: 500 });

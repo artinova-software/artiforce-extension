@@ -129,6 +129,14 @@
       }
     }
   },
+  "popupPriceQuantity": {
+    "message": "les $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "popupRemoveItem": {
     "message": "Retirer « $NAME$ »",
     "placeholders": {

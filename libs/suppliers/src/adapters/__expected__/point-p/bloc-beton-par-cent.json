@@ -10,11 +10,12 @@
     "unit": "u",
     "packagingQuantity": 100,
     "priceCents": 13500,
+    "priceQuantity": 100,
     "currency": "EUR",
     "priceBasis": "TTC",
     "priceBasisSource": "adapter",
     "ecoContributionCents": 120,
     "imageUrl": "https://www.pointp.fr/asset/53/59/AST2185359-L.jpg"
   },
-  "adapterVersion": 2
+  "adapterVersion": 3
 }

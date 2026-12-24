@@ -10,11 +10,12 @@
     "unit": "u",
     "packagingQuantity": null,
     "priceCents": 23452,
+    "priceQuantity": 1,
     "currency": "EUR",
     "priceBasis": "TTC",
     "priceBasisSource": "adapter",
     "ecoContributionCents": null,
     "imageUrl": "https://www.cedeo.fr/asset/42/02/AST18784202-L.jpg"
   },
-  "adapterVersion": 2
+  "adapterVersion": 3
 }

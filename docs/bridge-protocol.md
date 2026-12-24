@@ -87,7 +87,7 @@ Requests are strict objects: an unknown key is `INVALID_REQUEST`.
   unit: "u" | "m" | "ml" | "m²" | "m³" | "kg" | "l" | null,
   packagingQuantity: number | null,
   productUrl: https URL,
-  price: { cents: int | null, currency: "EUR", basis: "HT" | "TTC" | "UNKNOWN",
+  price: { cents: int | null, quantity?: int, currency: "EUR", basis: "HT" | "TTC" | "UNKNOWN",
            basisSource: "adapter" | "page-text" | "structured-data" | "registry-default" | "none" },
   ecoContributionCents: int | null,
   image: { status: "none" | "pending" | "ready" | "failed", width, height },
@@ -97,7 +97,13 @@ Requests are strict objects: an unknown key is `INVALID_REQUEST`.
 The price is the one displayed on the supplier page, with the basis the
 extension detected ([ADR-004](adr/ADR-004-observed-price-and-basis.md)). The
 web app applies Artiforce's margin rules, asks to confirm `UNKNOWN` bases, and
-shows « Prix relevé le … ». There is no quantity: the preview sets it.
+shows « Prix relevé le … ». There is no ordered quantity: the preview sets it.
+
+`price.quantity` says how many units `price.cents` (and `ecoContributionCents`)
+buys: 100 for « 135,00 € TTC / Cent ». The web app divides by it. It is absent
+before extension 1.1.0; `packagingQuantity` never replaces it, because a box of
+100 sold at the price of the box has `packagingQuantity: 100` and
+`price.quantity: 1`.
 
 ## Events
 
@@ -147,7 +153,8 @@ same `libs/bridge` schemas, and `CartItem` is mapped to `BridgeCartItem` in
 import { BridgeClient } from "./vendor/extension-bridge";
 
 const bridge = new BridgeClient(window, { timeoutMs: 2000 });
-const hello = await bridge.detect(); // null: no extension, hide the button
+// null: no extension, hide the button. Throws EXTENSION_RELOADED: ask to reload the page.
+const hello = await bridge.detect();
 bridge.on("cart.changed", ({ count }) => setImportVisible(count > 0));
 const { revision, items } = await bridge.request("getCart", {});
 const { images } = await bridge.request("getImages", {

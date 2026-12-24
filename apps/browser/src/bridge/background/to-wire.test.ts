@@ -19,6 +19,7 @@ const item: CartItem = {
   productUrl: "https://www.leroymerlin.fr/produits/sac-1.html",
   sourceImageUrl: "https://media.adeo.com/media/1/media.jpg",
   priceCents: 399,
+  priceQuantity: 1,
   currency: "EUR",
   priceBasis: "TTC",
   priceBasisSource: "adapter",
@@ -47,6 +48,11 @@ describe("toWire", () => {
     expect(JSON.stringify(wire)).not.toMatch(
       /dedupeKey|thumbnailDataUrl|sourceImageUrl|adapterVersion/,
     );
+  });
+
+  it("says how many units the price buys", () => {
+    const wire = toWire({ ...item, priceCents: 13500, priceQuantity: 100 });
+    expect(bridgeCartItemSchema.parse(wire).price).toMatchObject({ cents: 13500, quantity: 100 });
   });
 
   it("reports image dimensions only when ready", () => {

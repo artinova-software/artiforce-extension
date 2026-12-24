@@ -12,6 +12,7 @@ export function product(overrides: Partial<CapturedProduct> = {}): CapturedProdu
     unit: null,
     packagingQuantity: null,
     priceCents: 399,
+    priceQuantity: 1,
     currency: "EUR",
     priceBasis: "TTC",
     priceBasisSource: "adapter",

@@ -69,6 +69,17 @@ describe("CartService", () => {
     expect((await service.get()).items).toHaveLength(1);
   });
 
+  it("reads a product stored before the price quantity existed", async () => {
+    await service.add(product(), supplier, 1);
+    const key = CART_KEY.storageKey;
+    const stored = (await chrome.storage.local.get(key))[key] as {
+      items: Record<string, unknown>[];
+    };
+    delete stored.items[0]?.["priceQuantity"];
+    await chrome.storage.local.set({ [key]: stored });
+    expect((await service.get()).items[0]).toMatchObject({ priceCents: 399, priceQuantity: 1 });
+  });
+
   it("falls back to the canonical URL when there is no reference", () => {
     expect(dedupeKeyFor("x", product({ supplierCode: null }))).toBe(
       "x|url|https://www.leroymerlin.fr/produits/sac-1.html",

@@ -90,12 +90,19 @@ export class BridgeClient {
     });
   }
 
-  /** True when an extension answers `hello` with a protocol this client speaks. */
+  /**
+   * The extension's `hello`, or null without an extension speaking this
+   * protocol. Throws EXTENSION_RELOADED: the extension is there, the page has to
+   * be reloaded, which is not the same as « not installed ».
+   */
   async detect(): Promise<BridgeResult<"hello"> | null> {
     try {
       const hello = await this.request("hello", {});
       return hello.protocols.includes(BRIDGE_PROTOCOL) ? hello : null;
-    } catch {
+    } catch (error) {
+      if (error instanceof BridgeError && error.code === "EXTENSION_RELOADED") {
+        throw error;
+      }
       return null;
     }
   }

@@ -33,7 +33,7 @@ export function CartItemRow({ item, onRemove }: CartItemRowProps) {
           {t("popupSupplierCode", item.supplierCode ?? t("popupNotProvided"))}
         </p>
         <p className="mt-1">
-          <Price cents={item.priceCents} basis={item.priceBasis} />
+          <Price cents={item.priceCents} basis={item.priceBasis} quantity={item.priceQuantity} />
         </p>
         <p className="text-xs text-ink-muted">
           {t("popupObservedOn", formatDate(item.observedAt))} · {formatExpiry(item.expiresAt)}

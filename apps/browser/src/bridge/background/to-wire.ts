@@ -19,6 +19,7 @@ export function toWire(item: CartItem): BridgeCartItem {
     productUrl: item.productUrl,
     price: {
       cents: item.priceCents,
+      quantity: item.priceQuantity,
       currency: item.currency,
       basis: item.priceBasis,
       basisSource: item.priceBasisSource,

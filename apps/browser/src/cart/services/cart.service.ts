@@ -76,6 +76,7 @@ export class CartService {
         packagingQuantity: product.packagingQuantity,
         productUrl: product.productUrl,
         priceCents: product.priceCents,
+        priceQuantity: product.priceQuantity,
         currency: product.currency,
         priceBasis: product.priceBasis,
         priceBasisSource: product.priceBasisSource,

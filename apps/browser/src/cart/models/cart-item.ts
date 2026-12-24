@@ -1,6 +1,7 @@
 import {
   priceBasisSchema,
   priceBasisSourceSchema,
+  priceQuantitySchema,
   unitSchema,
 } from "@artiforce-software/extension-suppliers/registry";
 import { z } from "zod";
@@ -42,6 +43,7 @@ export const cartItemSchema = z.object({
   productUrl: https,
   sourceImageUrl: https.nullable(),
   priceCents: z.number().int().nonnegative().nullable(),
+  priceQuantity: priceQuantitySchema,
   currency: z.literal("EUR"),
   priceBasis: priceBasisSchema,
   priceBasisSource: priceBasisSourceSchema,
