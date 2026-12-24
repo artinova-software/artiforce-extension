@@ -14,8 +14,9 @@ const UNIT_PATTERNS: readonly [RegExp, Unit][] = [
   [new RegExp(`(?:/|\\bl'|\\bpar|\\bla)\\s*(?:u|unite|piece|pce)${END}`), "u"],
 ];
 
+/** « x 6 », never the dimensions of « 60 x 60 cm » or « 60 cm x 60 cm ». */
 const PACK =
-  /\b(?:lot|boite|paquet|sachet|carton|pack|colis|rouleau) de (\d{1,5})\b|\bpar (\d{1,5})\b|\bx\s?(\d{1,5})\b/;
+  /\b(?:lot|boite|paquet|sachet|carton|pack|colis|rouleau) de (\d{1,5})\b|\bpar (\d{1,5})\b|(?<!\d\s?(?:[cdm]?m)?\s?)\bx\s?(\d{1,5})\b(?!\s?(?:x|[cdm]?m)\b)/;
 
 /** Reads a selling unit (« /m² », « le m² », « /ml ») from a price label. */
 export function detectUnit(text: string): Unit | null {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { detectBasisInText, parseDecimal, parsePriceText } from "./price";
+import { detectBasisInText, detectUnitAfterPrice, parseDecimal, parsePriceText } from "./price";
 
 describe("parseDecimal", () => {
   it.each([
@@ -38,6 +38,13 @@ describe("parsePriceText", () => {
     ["Lot de 10 : 24,90 €", 2490],
     ["12,5 EUR", 1250],
     ["3 ,99 € / Lot", 399],
+    ["0,345 € HT / m", 35],
+    ["1,234 € HT", 123],
+    ["0,1250 € HT", 13],
+    ["12,3456 € HT", 1235],
+    ["1.234 €", 123400],
+    ["10 240 €", 1024000],
+    ["12,50 HT", 1250],
   ])("reads %j as %i cents", (input, cents) => {
     expect(parsePriceText(input)?.cents).toBe(cents);
   });
@@ -58,6 +65,7 @@ describe("parsePriceText", () => {
     expect(parsePriceText("$24.90")).toBeNull();
     expect(parsePriceText("£24.90")).toBeNull();
     expect(parsePriceText("Prix sur demande")).toBeNull();
+    expect(parsePriceText("Livraison sous 24h, prix sur demande")).toBeNull();
   });
 });
 
@@ -68,10 +76,41 @@ describe("detectBasisInText", () => {
     ["hors taxes", "HT"],
     ["Toutes taxes comprises", "TTC"],
     ["TVA incluse", "TTC"],
-    ["Prix HT / TTC", null],
+    ["120,00€TTC", "TTC"],
+    ["100,00€HT", "HT"],
+    ["100,00 € HT/m²", "HT"],
+    ["2€45 TTC/Le M2", "TTC"],
+    ["120 € T.T.C.", "TTC"],
+    ["Prix HT / TTC", "UNKNOWN"],
+    ["Voir https://exemple.fr", null],
     ["Prix", null],
     ["Chantier", null],
   ])("%j gives %j", (input, basis) => {
     expect(detectBasisInText(input)).toBe(basis);
+  });
+
+  it.each([
+    ["120,00 € TTC 100,00 € HT", 12000, "TTC"],
+    ["120,00 € TTC 100,00 € HT", 10000, "HT"],
+    ["HT : 100,00 € TTC : 120,00 €", 10000, "HT"],
+    ["HT : 100,00 € TTC : 120,00 €", 12000, "TTC"],
+    ["Prix HT ou TTC : 120,00 €", 12000, "UNKNOWN"],
+    ["120,00 € TTC 100,00 € HT", 9900, "UNKNOWN"],
+  ])("%j read for %i cents gives %j", (input, cents, basis) => {
+    expect(detectBasisInText(input, cents)).toBe(basis);
+  });
+});
+
+describe("detectUnitAfterPrice", () => {
+  it.each([
+    ["12,50 € HT / m²", 1250, "m²"],
+    ["12,50 €/ml", 1250, "ml"],
+    ["2€45 TTC/Le M2", 245, "m²"],
+    ["7€35 TTC/La pièce", 735, "u"],
+    ["12,50 € TTC Soit 0,50 €/kg", 1250, null],
+    ["12,50 € TTC Livraison par l'équipe", 1250, null],
+    ["12,50 € HT", 1250, null],
+  ])("%j read for %i cents gives %j", (input, cents, unit) => {
+    expect(detectUnitAfterPrice(input, cents)).toBe(unit);
   });
 });
