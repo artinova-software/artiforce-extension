@@ -43,6 +43,31 @@ export function canonicalProductUrl(raw: unknown, base?: string): string | null 
   return url.href;
 }
 
+/**
+ * How precisely `candidate` designates the page: -1 when it is another page,
+ * otherwise the number of its query parameters, all present on the page with the
+ * same value. « ?variant=2 » is « ?_pos=1&variant=2 »; it is not « ?variant=3 ».
+ */
+export function matchPageUrl(candidate: unknown, pageUrl: string): number {
+  const href = canonicalProductUrl(candidate, pageUrl);
+  if (href === null || typeof candidate !== "string" || !/[/?]/.test(candidate)) {
+    return -1;
+  }
+  const url = new URL(href);
+  const page = new URL(pageUrl);
+  const path = (value: URL) => value.pathname.replace(/\/+$/, "");
+  if (url.hostname !== page.hostname || path(url) !== path(page)) {
+    return -1;
+  }
+  let count = 0;
+  let same = true;
+  url.searchParams.forEach((value, key) => {
+    count += 1;
+    same = same && page.searchParams.get(key) === value;
+  });
+  return same ? count : -1;
+}
+
 export function hostOf(href: string): string | null {
   try {
     return new URL(href).hostname.toLowerCase();

@@ -28,6 +28,10 @@ describe("detectPackagingQuantity", () => {
     ["Pack x 12", 12],
     ["Lot de 1", null],
     ["Vis 4x40", null],
+    ["Vis 4 x 40", null],
+    ["Carrelage 60 x 60 cm", null],
+    ["Bloc béton 500 x 200 x 200", null],
+    ["Tapis 60 cm x 90 cm", null],
     ["Vis inox", null],
   ])("%j gives %j", (input, quantity) => {
     expect(detectPackagingQuantity(input)).toBe(quantity);

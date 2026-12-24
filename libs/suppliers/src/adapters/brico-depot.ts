@@ -1,5 +1,5 @@
 import { PriceBasis, PriceBasisSource } from "../model/price-basis";
-import { detectBasisInText, parsePriceText } from "../parsing/price";
+import { detectBasisInText, detectUnitAfterPrice, parsePriceText } from "../parsing/price";
 import { detectPackagingQuantity } from "../parsing/unit";
 import { type SupplierAdapter, textOf } from "./adapter";
 
@@ -11,7 +11,7 @@ import { type SupplierAdapter, textOf } from "./adapter";
  */
 export const bricoDepotAdapter: SupplierAdapter = {
   supplierId: "brico-depot",
-  version: 1,
+  version: 2,
 
   isProductPage(page) {
     return (
@@ -33,20 +33,21 @@ export const bricoDepotAdapter: SupplierAdapter = {
     const selling = secondary ?? main;
     const price = selling === null ? null : parsePriceText(selling);
     const code = /^\/p\/(\d{8,14})\//.exec(page.url.pathname)?.[1] ?? null;
-    const perPiece = secondary !== null && /pi[eè]ce|unit[eé]/i.test(secondary);
+    const unit =
+      selling === null || price === null ? null : detectUnitAfterPrice(selling, price.cents);
     return {
       ...(designation === null
         ? {}
         : { designation, packagingQuantity: detectPackagingQuantity(designation) }),
       ...(price === null ? {} : { priceCents: price.cents, priceIsLowerBound: price.lowerBound }),
       ...(code === null ? {} : { supplierCode: code }),
-      ...(perPiece ? { unit: "u" as const } : {}),
+      ...(unit === null ? {} : { unit }),
     };
   },
 
   detectPriceBasis(page) {
     const text = textOf(page.document, ".pdp-info .product-price-wrapper") ?? "";
-    const basis = detectBasisInText(text);
+    const basis = detectBasisInText(text, parsePriceText(text)?.cents);
     return { basis: basis ?? PriceBasis.TTC, source: PriceBasisSource.ADAPTER };
   },
 };

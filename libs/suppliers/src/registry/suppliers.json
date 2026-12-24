@@ -157,7 +157,7 @@
       }
     ],
     "imageHosts": [],
-    "defaultPriceBasis": "HT",
+    "defaultPriceBasis": "UNKNOWN",
     "support": "generic",
     "checkedAt": "2026-10-20",
     "notes": "Product page with JSON-LD (offer price, basis not stated); price shown only after login. Checked on /p/outillage-et-protection/lot-x-tower-echafaudage-telescopique-roulant-…-A4617077"
@@ -402,7 +402,7 @@
       }
     ],
     "imageHosts": [],
-    "defaultPriceBasis": "HT",
+    "defaultPriceBasis": "UNKNOWN",
     "support": "verified",
     "checkedAt": "2026-10-19",
     "notes": "Adapter (Saint-Gobain storefront). Public price TTC, pro price HT once logged in. Fixture: filtre-magnetique-public-ttc."
@@ -1569,7 +1569,7 @@
       }
     ],
     "imageHosts": [],
-    "defaultPriceBasis": "HT",
+    "defaultPriceBasis": "UNKNOWN",
     "support": "verified",
     "checkedAt": "2026-10-19",
     "notes": "Adapter (Saint-Gobain storefront). Prices often per hundred. Fixture: bloc-beton-par-cent."
@@ -1882,7 +1882,7 @@
       }
     ],
     "imageHosts": ["media.sider.biz"],
-    "defaultPriceBasis": "HT",
+    "defaultPriceBasis": "UNKNOWN",
     "support": "generic",
     "checkedAt": "2026-10-20",
     "notes": "Product page with JSON-LD price (basis not stated) while the page shows « Public HT 0,00 € », prices after login. Checked on /produit/article-116210"

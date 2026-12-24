@@ -7,11 +7,12 @@ export type BasisInputs = {
   adapter: PriceBasisDetection | null;
   /** Text around the displayed price, when an adapter or microdata found it. */
   priceText: string | null;
+  /** The captured amount: decides when the text shows both HT and TTC. */
+  priceCents: number | null;
   structured: PriceBasis | null;
   supplier: SupplierRecord;
   /** « À partir de »: the price is a lower bound, its basis is not trusted. */
   lowerBound: boolean;
-  hasPrice: boolean;
 };
 
 /**
@@ -19,7 +20,7 @@ export type BasisInputs = {
  * doubt (no price, lower bound, conflicting signals) gives UNKNOWN.
  */
 export function resolvePriceBasis(inputs: BasisInputs): PriceBasisDetection {
-  if (!inputs.hasPrice) {
+  if (inputs.priceCents === null) {
     return { basis: PriceBasis.UNKNOWN, source: PriceBasisSource.NONE };
   }
   if (inputs.lowerBound) {
@@ -28,7 +29,8 @@ export function resolvePriceBasis(inputs: BasisInputs): PriceBasisDetection {
   if (inputs.adapter !== null) {
     return inputs.adapter;
   }
-  const fromText = inputs.priceText === null ? null : detectBasisInText(inputs.priceText);
+  const fromText =
+    inputs.priceText === null ? null : detectBasisInText(inputs.priceText, inputs.priceCents);
   if (fromText !== null) {
     return { basis: fromText, source: PriceBasisSource.PAGE_TEXT };
   }

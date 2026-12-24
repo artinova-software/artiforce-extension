@@ -183,6 +183,102 @@ describe("microdata", () => {
   });
 });
 
+describe("displayed price", () => {
+  const at = (url: string, body: string, record = supplier()) =>
+    createProductPage(loadDocument(body, url), record);
+  const jsonLd = (data: unknown) =>
+    `<script type="application/ld+json">${JSON.stringify(data)}</script>`;
+  const url = "https://shop.example.fr/products/tube";
+  const offer = (variant: number, price: string) => ({
+    "@type": "Offer",
+    price,
+    priceCurrency: "EUR",
+    url: `${url}?variant=${variant}`,
+  });
+  const group = jsonLd({
+    "@type": "ProductGroup",
+    name: "Tube",
+    hasVariant: [
+      { "@type": "Product", name: "Tube 1 m", offers: offer(1, "10.00") },
+      { "@type": "Product", name: "Tube 5 m", offers: offer(2, "45.00") },
+    ],
+  });
+  const offers = jsonLd({
+    "@type": "Product",
+    name: "Tube",
+    offers: [offer(1, "10.00"), offer(2, "45.00")],
+  });
+  const price = (page: ReturnType<typeof at>) => {
+    const result = extractProduct(page);
+    return result.ok ? result.product.priceCents : result.issues;
+  };
+
+  it.each([
+    ["ProductGroup", group],
+    ["offers list", offers],
+  ])("takes the selected variant of a %s, whatever else the url holds", (_name, body) => {
+    expect(price(at(`${url}?variant=2`, body))).toBe(4500);
+    expect(price(at(`${url}?_pos=1&_ss=r&variant=2`, body))).toBe(4500);
+  });
+
+  it.each([
+    ["ProductGroup", group],
+    ["offers list", offers],
+  ])("reports no price when the variant of a %s is unknown", (_name, body) => {
+    expect(price(at(url, body))).toBeNull();
+    // og:price is no more the displayed variant's than the JSON-LD one.
+    const meta = `<meta property="og:price:amount" content="10.00">`;
+    expect(price(at(url, `${meta}${body}`))).toBeNull();
+  });
+
+  const microdata = (label: string, content: string) =>
+    `<div itemscope itemtype="https://schema.org/Product"><h1 itemprop="name">Tube</h1>
+      <div itemprop="offers" itemscope itemtype="https://schema.org/Offer">
+        <meta itemprop="priceCurrency" content="EUR">
+        <p><span itemprop="price" content="${content}"></span>${label}</p></div></div>`;
+
+  it("prefers the page's own price to a JSON-LD price that differs", () => {
+    const stale = jsonLd({ "@type": "Product", name: "Tube", offers: { price: "10.00" } });
+    expect(price(at(url, `${stale}${microdata("45,00 € HT", "45.00")}`))).toBe(4500);
+  });
+
+  it("reads HT and TTC shown together, and asks when it cannot tell", () => {
+    const basis = (label: string) => {
+      const result = extractProduct(at(url, microdata(label, "120.00")));
+      return result.ok ? result.product.priceBasis : result.issues;
+    };
+    expect(basis("120,00 € TTC 100,00 € HT")).toBe("TTC");
+    expect(basis("120,00€TTC")).toBe("TTC");
+    expect(basis("Prix HT ou TTC : 120,00 €")).toBe("UNKNOWN");
+  });
+
+  it("reads the unit written after the price", () => {
+    const result = extractProduct(at(url, microdata("12,50 € HT / m²", "12.50")));
+    expect(result).toMatchObject({ ok: true, product: { priceCents: 1250, unit: "m²" } });
+  });
+
+  it("ignores a 0 placeholder", () => {
+    const zero = { "@type": "Product", name: "Tube", offers: { price: "0.00" } };
+    expect(price(at(url, jsonLd(zero)))).toBeNull();
+  });
+
+  it("ignores the JSON-LD left by the previous page of an application", () => {
+    const previous = jsonLd({
+      "@type": "Product",
+      name: "Lot de 4 chaises grises",
+      sku: "13209",
+      url: "https://shop.example.fr/products/chaises",
+      offers: { price: "99.99", priceCurrency: "EUR" },
+    });
+    expect(extractProduct(at(url, `<h1>Perceuse Bosch 18 V</h1>${previous}`))).toMatchObject({
+      ok: true,
+      product: { designation: "Perceuse Bosch 18 V", supplierCode: null, priceCents: null },
+    });
+    // The same product under another slug is kept.
+    expect(price(at(url, `<h1>Lot de 4 chaises grises MIA</h1>${previous}`))).toBe(9999);
+  });
+});
+
 describe("meta tags", () => {
   it("falls back to Open Graph and the canonical link", () => {
     const result = extractProduct(

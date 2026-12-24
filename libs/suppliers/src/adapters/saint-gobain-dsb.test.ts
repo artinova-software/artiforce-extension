@@ -1,7 +1,7 @@
 import { JSDOM } from "jsdom";
 import { expect, it } from "vitest";
 
-import { getSupplier } from "../index";
+import { createProductPage, extractProduct, getSupplier } from "../index";
 import { findDsbAnchor } from "./saint-gobain-dsb";
 
 it("anchors on the buy box, not on the sticky bar that repeats its button", () => {
@@ -21,4 +21,18 @@ it("anchors on the buy box, not on the sticky bar that repeats its button", () =
     supplier,
   });
   expect(anchor?.element.id).toBe("box");
+});
+
+it("reports no price when the displayed one is missing", () => {
+  const supplier = getSupplier("cedeo");
+  if (supplier === undefined) {
+    throw new Error("cedeo missing");
+  }
+  const { document } = new JSDOM(
+    `<h1 data-testid="article-header/article-name">Filtre</h1>
+     <script type="application/ld+json">{"@type":"Product","name":"Filtre","offers":{"price":"234.52"}}</script>`,
+    { url: "https://www.cedeo.fr/p/a-A1" },
+  ).window;
+  const result = extractProduct(createProductPage(document, supplier));
+  expect(result).toMatchObject({ ok: true, product: { priceCents: null, priceBasis: "UNKNOWN" } });
 });

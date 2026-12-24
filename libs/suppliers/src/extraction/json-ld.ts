@@ -2,14 +2,16 @@ import type { PartialProduct } from "../model/captured-product";
 import { PriceBasis } from "../model/price-basis";
 import { normalizeGtin } from "../parsing/gtin";
 import { parseDecimal } from "../parsing/price";
-import { cleanText, decodeEntities } from "../parsing/text";
-import { canonicalProductUrl, toHttpsUrl } from "../parsing/url";
+import { cleanText, decodeEntities, foldForSearch } from "../parsing/text";
+import { canonicalProductUrl, matchPageUrl, toHttpsUrl } from "../parsing/url";
 
 type JsonObject = Record<string, unknown>;
 
 export type StructuredResult = PartialProduct & {
   /** `valueAddedTaxIncluded` or an explicit HT/TTC in the offer, if any. */
   structuredBasis?: PriceBasis | null;
+  /** Several variants with different prices, none of them known to be the displayed one. */
+  priceIsAmbiguous?: boolean;
 };
 
 function isObject(value: unknown): value is JsonObject {
@@ -98,19 +100,59 @@ type OfferRead = {
   url: unknown;
   /** Only a « from » price is known (AggregateOffer lowPrice with a different highPrice). */
   lowerBound: boolean;
+  /** Offers with different prices, none of them for this page. */
+  ambiguous: boolean;
 };
 
 const isStrikethrough = (node: JsonObject) =>
   /Strikethrough|ListPrice|MSRP/i.test(String(node["priceType"] ?? ""));
 
-function readOffer(offers: unknown, pageUrl: string): OfferRead | null {
-  const list = (Array.isArray(offers) ? offers : [offers]).filter(isObject);
-  if (list.length === 0) {
+/** The entries whose url is this page's, the most specific first; empty when none is. */
+function forThisPage<T>(
+  entries: readonly T[],
+  urlsOf: (entry: T) => unknown[],
+  pageUrl: string,
+): T[] {
+  const scored = entries.map((entry) => ({
+    entry,
+    score: Math.max(-1, ...urlsOf(entry).map((url) => matchPageUrl(url, pageUrl))),
+  }));
+  const best = Math.max(-1, ...scored.map(({ score }) => score));
+  return best < 0 ? [] : scored.filter(({ score }) => score === best).map(({ entry }) => entry);
+}
+
+/** The offers a node carries, as a list of objects. */
+function offersOf(node: JsonObject): JsonObject[] {
+  return (Array.isArray(node["offers"]) ? node["offers"] : [node["offers"]]).filter(isObject);
+}
+
+/** Every url a variant or a product declares, its offers' included. */
+function urlsOfNode(node: JsonObject): unknown[] {
+  return [node["url"], node["@id"], ...offersOf(node).map((offer) => offer["url"])];
+}
+
+/** The read of the first priced candidate, ambiguous when the others cost something else. */
+function sameOrAmbiguous(reads: (OfferRead | null)[]): OfferRead | null {
+  const known = reads.filter((read): read is OfferRead => read !== null);
+  const chosen = known.find((read) => read.priceCents !== null) ?? known[0];
+  if (chosen === undefined) {
     return null;
   }
-  // AggregateOffer carries lowPrice; a list of offers: the one for this page, else the first.
-  const offer =
-    list.find((entry) => canonicalProductUrl(entry["url"], pageUrl) === pageUrl) ?? list[0];
+  const prices = new Set(known.map((read) => read.priceCents).filter((cents) => cents !== null));
+  return prices.size > 1 ? { ...chosen, ambiguous: true } : chosen;
+}
+
+function readOffer(offers: unknown, pageUrl: string): OfferRead | null {
+  const list = (Array.isArray(offers) ? offers : [offers]).filter(isObject);
+  if (list.length > 1) {
+    // One offer per variant: the one for this page. Without it, a price only
+    // when they all agree.
+    const matching = forThisPage(list, (entry) => [entry["url"], entry["@id"]], pageUrl);
+    return sameOrAmbiguous(
+      (matching.length > 0 ? matching : list).map((entry) => readOffer(entry, pageUrl)),
+    );
+  }
+  const offer = list[0];
   if (offer === undefined) {
     return null;
   }
@@ -145,6 +187,7 @@ function readOffer(offers: unknown, pageUrl: string): OfferRead | null {
     basis,
     url: offer["url"],
     lowerBound,
+    ambiguous: false,
   };
 }
 
@@ -156,33 +199,67 @@ export function realBrand(brand: string | null): string | null {
     : brand;
 }
 
+/**
+ * A single-page application can leave the previous product's JSON-LD behind. It
+ * is stale when it names another page and another product than the title shown;
+ * a url written differently (another slug, the home page) is not enough. Two
+ * names are the same product when they share at least half of their words.
+ */
+function isStale(node: JsonObject, document: Document, pageUrl: string): boolean {
+  const url = canonicalProductUrl(node["url"], pageUrl);
+  const name = text(node["name"]);
+  const title = cleanText(document.querySelector("h1")?.textContent);
+  if (url === null || name === null || title === null) {
+    return false;
+  }
+  const canonical = document.querySelector('link[rel="canonical"]')?.getAttribute("href");
+  const path = new URL(url).pathname;
+  const here = [pageUrl, canonicalProductUrl(canonical, pageUrl) ?? pageUrl];
+  if (here.some((href) => new URL(href).pathname === path)) {
+    return false;
+  }
+  const words = (value: string) =>
+    new Set(
+      foldForSearch(value)
+        .match(/[a-z0-9]{2,}/g)
+        ?.filter((word) => word.length > 2) ?? [],
+    );
+  const nameWords = words(name);
+  const titleWords = words(title);
+  const shared = [...nameWords].filter((word) => titleWords.has(word)).length;
+  return shared * 2 < Math.min(nameWords.size, titleWords.size);
+}
+
 /** The product described by JSON-LD (`Product`, `ProductGroup`, `@graph`), or null. */
 export function extractFromJsonLd(document: Document, pageUrl: string): StructuredResult | null {
   const nodes = readJsonLdNodes(document);
-  const products = nodes.filter((node) =>
-    typesOf(node).some((type) => type === "Product" || type === "ProductGroup"),
+  const products = nodes.filter(
+    (node) =>
+      typesOf(node).some((type) => type === "Product" || type === "ProductGroup") &&
+      !isStale(node, document, pageUrl),
   );
   if (products.length === 0) {
     return null;
   }
   // Prefer the product whose url/offer url is this page, then a plain Product.
-  const canonical = canonicalProductUrl(pageUrl);
+  const matching = forThisPage(products, urlsOfNode, pageUrl);
   const product =
-    products.find((node) => canonicalProductUrl(node["url"], pageUrl) === canonical) ??
-    products.find((node) => typesOf(node).includes("Product")) ??
-    products[0];
+    matching[0] ?? products.find((node) => typesOf(node).includes("Product")) ?? products[0];
   if (product === undefined) {
     return null;
   }
-  let offerSource: unknown = product["offers"];
-  if (offerSource === undefined && Array.isArray(product["hasVariant"])) {
+  let offer: OfferRead | null;
+  if (product["offers"] === undefined && Array.isArray(product["hasVariant"])) {
     const variants = product["hasVariant"].filter(isObject);
-    const variant =
-      variants.find((entry) => canonicalProductUrl(entry["url"], pageUrl) === canonical) ??
-      variants[0];
-    offerSource = variant?.["offers"];
+    const displayed = forThisPage(variants, urlsOfNode, pageUrl);
+    offer = sameOrAmbiguous(
+      (displayed.length > 0 ? displayed : variants).map((entry) =>
+        readOffer(entry["offers"], pageUrl),
+      ),
+    );
+  } else {
+    offer = readOffer(product["offers"], pageUrl);
   }
-  const offer = readOffer(offerSource, canonical ?? pageUrl);
   return {
     designation: text(product["name"]) ?? undefined,
     supplierCode:
@@ -193,9 +270,10 @@ export function extractFromJsonLd(document: Document, pageUrl: string): Structur
     brand: realBrand(text(product["brand"] ?? product["manufacturer"])),
     imageUrl: imageOf(product["image"], pageUrl),
     productUrl: canonicalProductUrl(product["url"] ?? offer?.url, pageUrl) ?? undefined,
-    priceCents: offer?.priceCents ?? null,
+    priceCents: offer === null || offer.ambiguous ? null : offer.priceCents,
     currency: offer?.currency ?? null,
     structuredBasis: offer?.basis ?? null,
     priceIsLowerBound: offer?.lowerBound ?? false,
+    priceIsAmbiguous: offer?.ambiguous ?? false,
   };
 }

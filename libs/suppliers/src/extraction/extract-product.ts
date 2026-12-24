@@ -4,6 +4,7 @@ import {
   capturedProductSchema,
   type PartialProduct,
 } from "../model/captured-product";
+import { detectUnitAfterPrice } from "../parsing/price";
 import { cleanText } from "../parsing/text";
 import { canonicalProductUrl } from "../parsing/url";
 import { detectPackagingQuantity } from "../parsing/unit";
@@ -41,6 +42,11 @@ function pick<T>(...values: (T | null | undefined)[]): T | null {
   return null;
 }
 
+/** 0 is a placeholder (« 0.00 » for a visitor who is not logged in), never a price. */
+function realPrice(cents: number | null | undefined): number | null {
+  return cents === undefined || cents === 0 ? null : cents;
+}
+
 /** Text around the microdata price, for « HT » / « TTC » labels next to it. */
 function genericPriceText(document: Document): string | null {
   const price = document.querySelector('[itemprop="price"]');
@@ -55,12 +61,24 @@ function genericPriceText(document: Document): string | null {
 export function extractProduct(page: ProductPage): ExtractionResult {
   const pageUrl = page.url.href;
   const adapter = getAdapter(page.supplier.id);
+  const jsonLd = extractFromJsonLd(page.document, pageUrl);
+  const microdata = extractFromMicrodata(page.document, pageUrl);
   const sources: StructuredResult[] = [
-    extractFromJsonLd(page.document, pageUrl),
-    extractFromMicrodata(page.document, pageUrl),
+    jsonLd,
+    microdata,
     extractFromMeta(page.document, pageUrl),
   ].filter((source): source is StructuredResult => source !== null);
   const meta = sources[sources.length - 1];
+  // The price in the page's own markup is the displayed one: it wins over a
+  // JSON-LD price that differs (another variant, or HT against TTC) and is the
+  // only one trusted when the variants disagree. A price of 0 is a placeholder.
+  const displayedCents = microdata?.isMainProduct ? realPrice(microdata.priceCents) : null;
+  const displayed =
+    displayedCents !== null && displayedCents !== realPrice(jsonLd?.priceCents) ? microdata : null;
+  const priceSources =
+    displayed !== null ? [displayed] : jsonLd?.priceIsAmbiguous === true ? [] : sources;
+  const genericCents = pick(...priceSources.map((source) => realPrice(source.priceCents)));
+  const priceText = microdata === null ? genericPriceText(page.document) : microdata.priceText;
 
   const generic: PartialProduct = {
     designation: pick(...sources.map((source) => source.designation)) ?? undefined,
@@ -72,12 +90,15 @@ export function extractProduct(page: ProductPage): ExtractionResult {
     gtin: pick(...sources.map((source) => source.gtin)),
     brand: pick(...sources.map((source) => source.brand)),
     imageUrl: pick(...sources.map((source) => source.imageUrl)),
-    priceCents: pick(...sources.map((source) => source.priceCents)),
-    currency: pick(...sources.map((source) => source.currency)),
-    unit: null,
+    priceCents: genericCents,
+    currency: pick(...priceSources.map((source) => source.currency)),
+    unit:
+      genericCents === null || priceText === null
+        ? null
+        : detectUnitAfterPrice(priceText, genericCents),
     packagingQuantity: null,
     ecoContributionCents: null,
-    priceIsLowerBound: sources.some((source) => source.priceIsLowerBound === true),
+    priceIsLowerBound: priceSources.some((source) => source.priceIsLowerBound === true),
   };
   const refined = adapter?.refine?.(page, generic) ?? {};
   const merged: PartialProduct = { ...generic };
@@ -88,14 +109,14 @@ export function extractProduct(page: ProductPage): ExtractionResult {
   }
 
   const currency = (merged.currency ?? "EUR").toUpperCase();
-  const priceCents = currency === "EUR" ? (merged.priceCents ?? null) : null;
+  const priceCents = currency === "EUR" ? realPrice(merged.priceCents) : null;
   const basis = resolvePriceBasis({
     adapter: adapter?.detectPriceBasis?.(page) ?? null,
-    priceText: genericPriceText(page.document),
-    structured: pick(...sources.map((source) => source.structuredBasis)),
+    priceText,
+    priceCents,
+    structured: pick(...priceSources.map((source) => source.structuredBasis)),
     supplier: page.supplier,
     lowerBound: merged.priceIsLowerBound === true,
-    hasPrice: priceCents !== null,
   });
 
   const candidate = {

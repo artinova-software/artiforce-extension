@@ -4,7 +4,7 @@ import { detectDsbBasis, findDsbAnchor, isDsbProductPage, refineDsb } from "./sa
 /** Cedeo (www.cedeo.fr): « Réf. CEDEO » is the supplier code, « Réf. <marque> » the manufacturer's. */
 export const cedeoAdapter: SupplierAdapter = {
   supplierId: "cedeo",
-  version: 1,
+  version: 2,
   isProductPage: isDsbProductPage,
   findAnchor: findDsbAnchor,
   refine: refineDsb,
